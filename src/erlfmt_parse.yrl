@@ -29,7 +29,7 @@ list_comprehension lc_expr lc_exprs zc_exprs
 map_comprehension
 binary_comprehension
 tuple
-record_expr record_name record_field_name record_tuple record_field record_fields
+record_expr record_name record_identifier record_keyword record_field_name record_tuple record_field record_fields
 map_expr map_tuple begin_block
 if_expr if_clause if_clauses case_expr cr_clause cr_clauses receive_expr maybe_expr
 fun_expr fun_clause fun_clauses
@@ -52,7 +52,7 @@ Terminals
 char integer float atom string var
 
 '(' ')' ',' '->' '{' '}' '[' ']' '|' '||' '<-' '<:-' ';' ':' '#' '#_' '.' '?=' '&&'
-'after' 'begin' 'case' 'try' 'catch' 'end' 'fun' 'if' 'of' 'receive' 'when' 'maybe' 'else'
+'after' 'begin' 'case' 'try' 'catch' 'end' 'fun' 'if' 'of' 'receive' 'when' 'maybe' 'else' 'cond' 'let'
 'andalso' 'orelse'
 'bnot' 'not'
 '*' '/' 'div' 'rem' 'band' 'and'
@@ -415,9 +415,44 @@ record_field -> record_field_name '::' type :
     {op, ?range_anno('$1', '$3'), '::', {record_field,?anno('$1'),'$1'}, '$3'}.
 record_field -> record_field_name : {record_field,?anno('$1'),'$1'}.
 
-record_name -> atom_or_var_or_macro : '$1'.
-record_name -> atom_or_var_or_macro ':' atom_or_var_or_macro :
+record_name -> record_identifier : '$1'.
+record_name -> atom_or_var_or_macro ':' record_identifier :
     {remote, ?range_anno('$1', '$3'), '$1', '$3'}.
+
+record_identifier -> atom_or_var_or_macro : '$1'.
+record_identifier -> record_keyword :
+    {Keyword, Anno} = '$1',
+    {atom, Anno#{text => atom_to_list(Keyword)}, Keyword}.
+
+record_keyword -> 'after' : '$1'.
+record_keyword -> 'and' : '$1'.
+record_keyword -> 'andalso' : '$1'.
+record_keyword -> 'band' : '$1'.
+record_keyword -> 'begin' : '$1'.
+record_keyword -> 'bnot' : '$1'.
+record_keyword -> 'bor' : '$1'.
+record_keyword -> 'bsl' : '$1'.
+record_keyword -> 'bsr' : '$1'.
+record_keyword -> 'bxor' : '$1'.
+record_keyword -> 'case' : '$1'.
+record_keyword -> 'catch' : '$1'.
+record_keyword -> 'cond' : '$1'.
+record_keyword -> 'div' : '$1'.
+record_keyword -> 'else' : '$1'.
+record_keyword -> 'end' : '$1'.
+record_keyword -> 'fun' : '$1'.
+record_keyword -> 'if' : '$1'.
+record_keyword -> 'let' : '$1'.
+record_keyword -> 'maybe' : '$1'.
+record_keyword -> 'not' : '$1'.
+record_keyword -> 'of' : '$1'.
+record_keyword -> 'or' : '$1'.
+record_keyword -> 'orelse' : '$1'.
+record_keyword -> 'receive' : '$1'.
+record_keyword -> 'rem' : '$1'.
+record_keyword -> 'try' : '$1'.
+record_keyword -> 'when' : '$1'.
+record_keyword -> 'xor' : '$1'.
 
 record_field_name -> atom_or_var_or_macro : '$1'.
 
