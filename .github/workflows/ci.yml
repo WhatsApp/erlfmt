@@ -55,9 +55,9 @@ jobs:
       - name: Setup ELP
         if: matrix.elp
         # setup-elp has no tagged releases yet: pin a commit
-        uses: erlef/setup-elp@7be8461ac17ddcf91ea0f8f01bee0452a3e05561
+        uses: erlef/setup-elp@v1.0.0
         with:
-          elp-version: '2026-10-05'
+          elp-version: '2026-11-30'
       # Both ELP steps are non-blocking until the clean-up PRs land.
       - name: ELP Lint
         if: matrix.elp
