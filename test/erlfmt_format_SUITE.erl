@@ -4605,7 +4605,10 @@ native_record_decl(Config) when is_list(Config) ->
         "    l = [a, b, c]\n"
         "}.\n"
     ),
-    ?assertSame("-record #point{x = 0, y = 0, z = 0}.\n").
+    ?assertSame("-record #point{x = 0, y = 0, z = 0}.\n"),
+    ?assertFormat("-record #div{attr=0}.\n", "-record #div{attr = 0}.\n"),
+    ?assertFormat("-record(#case{value::integer()}).\n", "-record #case{value :: integer()}.\n"),
+    ?assertSame("f(#div{} = R) -> R#div.attr.\n").
 
 export_import_record(Config) when is_list(Config) ->
     ?assertSame("-export_record([a, b, c]).\n"),
@@ -4615,6 +4618,14 @@ native_record_external(Config) when is_list(Config) ->
     %% Creation
     ?assertSame("#mod:name{x = 1}\n"),
     ?assertSame("#?MODULE:name{x = 1}\n"),
+    ?assertFormat(
+        "-type t()::#mod:rem{n::integer()}.\n",
+        "-type t() :: #mod:rem{n :: integer()}.\n"
+    ),
+    ?assertFormat(
+        "f(#mod:rem{} = R) -> R#mod:rem{n=R#mod:rem.n+1}.\n",
+        "f(#mod:rem{} = R) -> R#mod:rem{n = R#mod:rem.n + 1}.\n"
+    ),
     %% Field access
     ?assertSame("R#mod:name.field\n"),
     ?assertSame("R#?MODULE:name.field\n"),
