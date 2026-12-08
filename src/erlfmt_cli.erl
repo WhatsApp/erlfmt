@@ -15,6 +15,10 @@
 
 -export([opts/0, do/2, do/3]).
 
+-ifdef(TEST).
+-export([parallel/2]).
+-endif.
+
 -type out() ::
     standard_out | {path, file:name_all()} | {path_full, file:name_all()} | replace | check.
 
@@ -512,19 +516,22 @@ print_error_info(Info) when is_list(Info) ->
 
 parallel(Fun, List) ->
     N = erlang:system_info(schedulers) * 2,
-    parallel_loop(Fun, List, N, [], _ReducedResult = ok).
+    parallel_loop(Fun, List, N, #{}, _ReducedResult = ok).
 
-parallel_loop(_, [], _, [], ReducedResult) ->
+parallel_loop(_, [], _, Refs, ReducedResult) when map_size(Refs) =:= 0 ->
     ReducedResult;
-parallel_loop(Fun, [Elem | Rest], N, Refs, ReducedResult) when length(Refs) < N ->
+parallel_loop(Fun, [Elem | Rest], N, Refs, ReducedResult) when map_size(Refs) < N ->
     {_, Ref} = erlang:spawn_monitor(fun() -> exit(Fun(Elem)) end),
-    parallel_loop(Fun, Rest, N, [Ref | Refs], ReducedResult);
+    parallel_loop(Fun, Rest, N, Refs#{Ref => true}, ReducedResult);
 parallel_loop(Fun, List, N, Refs0, ReducedResult0) ->
+    %% Only match our own monitors: the caller (e.g. rebar3) may have other
+    %% 'DOWN' messages in its mailbox.
     receive
         {'DOWN', Ref, process, _, Result} when
-            Result =:= error; Result =:= warn; Result =:= ok; Result =:= skip
+            is_map_key(Ref, Refs0),
+            (Result =:= error orelse Result =:= warn orelse Result =:= ok orelse Result =:= skip)
         ->
-            Refs = Refs0 -- [Ref],
+            Refs = maps:remove(Ref, Refs0),
             ReducedResult =
                 case {Result, ReducedResult0} of
                     {_, error} -> error;
@@ -534,7 +541,7 @@ parallel_loop(Fun, List, N, Refs0, ReducedResult0) ->
                     {_, _} -> ok
                 end,
             parallel_loop(Fun, List, N, Refs, ReducedResult);
-        {'DOWN', _Ref, process, _, Crash} ->
+        {'DOWN', Ref, process, _, Crash} when is_map_key(Ref, Refs0) ->
             exit(Crash)
     end.
 
