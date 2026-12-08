@@ -54,7 +54,8 @@
     exclude_absolute_check/1,
     range_check_full/1,
     range_check_partial/1,
-    out_full_test/1
+    out_full_test/1,
+    rebar3_multiple_files/1
 ]).
 
 suite() ->
@@ -103,7 +104,8 @@ groups() ->
             exclude_absolute_check,
             range_check_full,
             range_check_partial,
-            out_full_test
+            out_full_test,
+            rebar3_multiple_files
         ]}
     ].
 
@@ -317,6 +319,13 @@ exclude_test(Files, Exclude) ->
     ),
     ?assertNotMatch(nomatch, string:find(WithoutBroken, "[warn]")),
     ?assertMatch(nomatch, string:find(WithoutBroken, "broken.erl")).
+
+rebar3_multiple_files(Config) when is_list(Config) ->
+    %% rebar3 puts the second file in its global `task` option and the rest in extra args
+    ?assertEqual(
+        [write, {files, "a.erl"}, {files, "b.erl"}, {files, "c.erl"}],
+        rebar3_fmt_prv:cli_opts({[write, {files, "a.erl"}, {task, "b.erl"}], ["c.erl"]})
+    ).
 
 escript() ->
     %% this relies on the _build structure rebar3 uses

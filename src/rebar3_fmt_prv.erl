@@ -15,7 +15,7 @@
 
 -behaviour(provider).
 
--export([init/1, do/1, format_error/1]).
+-export([init/1, do/1, format_error/1, cli_opts/1]).
 
 -define(PROVIDER, fmt).
 -define(DEPS, []).
@@ -38,13 +38,22 @@ init(State) ->
 -spec do(rebar_state:t()) -> {ok, rebar_state:t()}.
 do(State) ->
     ConfigOpts = rebar_state:get(State, erlfmt, []),
-    case rebar_state:command_parsed_args(State) of
-        {ArgOpts, []} ->
-            erlfmt_cli:do("rebar3 fmt", ArgOpts, ConfigOpts);
-        {ArgOpts, ExtraFiles} ->
-            erlfmt_cli:do("rebar3 fmt", ArgOpts, ConfigOpts ++ [{files, ExtraFiles}])
-    end,
+    ArgOpts = cli_opts(rebar_state:command_parsed_args(State)),
+    erlfmt_cli:do("rebar3 fmt", ArgOpts, ConfigOpts),
     {ok, State}.
+
+%% rebar3 parses the arguments with its global options appended, so the
+%% second file lands in the positional `task` option and any further
+%% files are left over as extra arguments.
+-spec cli_opts({list(), [string()]}) -> list().
+cli_opts({ArgOpts, ExtraFiles}) ->
+    [
+        case Opt of
+            {task, File} -> {files, File};
+            _ -> Opt
+        end
+     || Opt <- ArgOpts
+    ] ++ [{files, File} || File <- ExtraFiles].
 
 format_error(Reason) ->
     io_lib:format("~p", [Reason]).
