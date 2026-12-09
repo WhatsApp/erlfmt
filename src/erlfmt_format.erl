@@ -765,10 +765,20 @@ fun_to_algebra({function, _Anno, Mod, Name, Arity}) ->
         expr_to_algebra(Arity)
     ]);
 fun_to_algebra({clauses, _Anno, [Clause]}) ->
-    ClauseD = concat(maybe_force_breaks(clause_has_break(Clause)), clause_expr_to_algebra(Clause)),
-    case Clause of
-        {clause, _, {args, _, _}, _, _} -> group(break(concat(<<"fun">>, ClauseD), <<"end">>));
-        _ -> group(break(space(<<"fun">>, ClauseD), <<"end">>))
+    case erlfmt_scan:get_anno(pre_comments, element(2, Clause), []) of
+        [] ->
+            ClauseD = concat(
+                maybe_force_breaks(clause_has_break(Clause)), clause_expr_to_algebra(Clause)
+            ),
+            case Clause of
+                {clause, _, {args, _, _}, _, _} ->
+                    group(break(concat(<<"fun">>, ClauseD), <<"end">>));
+                _ ->
+                    group(break(space(<<"fun">>, ClauseD), <<"end">>))
+            end;
+        _ ->
+            %% comments before the clause need it on its own line, as with several clauses
+            surround_block(<<"fun">>, [Clause], fun clauses_to_algebra/1, <<"end">>)
     end;
 fun_to_algebra({clauses, _Anno, Clauses}) ->
     surround_block(<<"fun">>, Clauses, fun clauses_to_algebra/1, <<"end">>);

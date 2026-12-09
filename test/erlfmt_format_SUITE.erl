@@ -2678,7 +2678,28 @@ fun_expression(Config) when is_list(Config) ->
         "    X\n"
         "end\n"
     ),
-    ?assertFormat("fun() -> ok;end.\n", "fun() -> ok end.\n").
+    ?assertFormat("fun() -> ok;end.\n", "fun() -> ok end.\n"),
+    ?assertSame(
+        "fun\n"
+        "    %% comment\n"
+        "    (X) -> X\n"
+        "end\n"
+    ),
+    ?assertSame(
+        "fun\n"
+        "    %% comment\n"
+        "    Name(X) -> X\n"
+        "end\n"
+    ),
+    ?assertFormat(
+        "fun\n"
+        "%% comment\n"
+        "(X) -> X end\n",
+        "fun\n"
+        "    %% comment\n"
+        "    (X) -> X\n"
+        "end\n"
+    ).
 
 case_expression(Config) when is_list(Config) ->
     ?assertFormat(
